@@ -42,6 +42,24 @@ def execute_with_retry(query_fn, retries: int = 2, delay: float = 1.0):
             else:
                 raise last_err
 
+def fetch_all_rows(query_builder_fn, page_size: int = 1000) -> list:
+    """
+    Paginates through a Supabase/PostgREST query in chunks of `page_size` to bypass
+    PostgREST's default 1,000-row response limit.
+    """
+    all_rows = []
+    offset = 0
+    while True:
+        response = execute_with_retry(
+            lambda off=offset: query_builder_fn().range(off, off + page_size - 1)
+        )
+        batch = response.data or []
+        all_rows.extend(batch)
+        if len(batch) < page_size:
+            break
+        offset += page_size
+    return all_rows
+
 def fetch_latest_inventory(system_type: str):
     """
     Fetches the most recent snapshot for a given system type.
@@ -62,17 +80,18 @@ def fetch_latest_inventory(system_type: str):
         
     latest_time = response.data[0]['created_at']
     
-    # Fetch all rows that share that exact timestamp
-    data_response = execute_with_retry(
+    # Fetch all rows that share that exact timestamp (paginated past 1,000-row API cap)
+    rows = fetch_all_rows(
         lambda: supabase.table(f"{system_type.lower()}_inventory_snapshots")
                        .select("*")
                        .eq("created_at", latest_time)
+                       .order("id", desc=False)
     )
     
-    if not data_response.data:
+    if not rows:
         return None, None
         
-    df = pd.DataFrame(data_response.data)
+    df = pd.DataFrame(rows)
     # Map back to original dataframe column names so the app doesn't break
     df = df.rename(columns={
         "medication_name": "Medication",
@@ -93,39 +112,49 @@ def fetch_active_overrides(system_type: str, since_timestamp: str) -> dict:
     """
     supabase = init_supabase()
     
-    # Only select needed columns to minimize data transfer over network
-    response = execute_with_retry(
+    # Paginate across all action rows so history beyond PostgREST's 1,000-row limit is never truncated
+    rows = fetch_all_rows(
         lambda: supabase.table(f"{system_type.lower()}_restock_actions")
                        .select("shelf_bin_id, action_type, created_at")
                        .order("created_at", desc=False)
+                       .order("id", desc=False)
     )
     
+    since_dt = None
+    if since_timestamp:
+        try:
+            since_dt = pd.to_datetime(since_timestamp, utc=True)
+        except Exception:
+            since_dt = None
+    
     overrides = {}
-    if response.data:
-        for row in response.data:
-            act = row.get("action_type")
-            bin_id = row.get("shelf_bin_id")
-            action_time = row.get("created_at")
-            
-            if act == "OUT_OF_STOCK":
-                overrides[bin_id] = "purple"
-            elif act == "RESTOCKED":
-                # Restocks vanish if a new inventory CSV was uploaded AFTER the restock happened
-                if since_timestamp:
-                    try:
-                        is_after = pd.to_datetime(action_time) >= pd.to_datetime(since_timestamp)
-                    except Exception:
-                        is_after = (str(action_time) >= str(since_timestamp))
-                    if is_after:
-                        overrides[bin_id] = "blue"
+    for row in rows:
+        act = row.get("action_type")
+        bin_id = row.get("shelf_bin_id")
+        action_time = row.get("created_at")
+        
+        if act == "OUT_OF_STOCK":
+            overrides[bin_id] = "purple"
+        elif act == "RESTOCKED":
+            # Restocks vanish if a new inventory CSV was uploaded AFTER the restock happened
+            if since_timestamp:
+                try:
+                    if since_dt is not None:
+                        is_after = pd.to_datetime(action_time, utc=True) >= since_dt
                     else:
-                        if bin_id in overrides:
-                            del overrides[bin_id]
-                else:
+                        is_after = (str(action_time) >= str(since_timestamp))
+                except Exception:
+                    is_after = (str(action_time) >= str(since_timestamp))
+                if is_after:
                     overrides[bin_id] = "blue"
-            elif act == "RESET":
-                if bin_id in overrides:
-                    del overrides[bin_id]
+                else:
+                    if bin_id in overrides:
+                        del overrides[bin_id]
+            else:
+                overrides[bin_id] = "blue"
+        elif act == "RESET":
+            if bin_id in overrides:
+                del overrides[bin_id]
                     
     return overrides
 
