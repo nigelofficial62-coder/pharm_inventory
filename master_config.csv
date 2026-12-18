@@ -29,7 +29,7 @@ Shelf,Bin,Item Code,Medication,Type,P95_DAILY_DEMAND,VELOCITY_CATEGORY,Max_Capac
 8,43,ITM-000403,Betahistine HCl [BETASERC] 24mg Tablet,Buffer,770,Fast-Moving,,,
 2,2,ITM-000450,Bicalutamide 50mg Tablet,Non-Buffer,30,Slow-Moving,,,
 5,46,ITM-000461,Bisacodyl 10mg Suppository,Non-Buffer,500,Fast-Moving,,,
-2,17,ITM-000462,Bisacodyl 5mg  EC Tablet,Non-Buffer,500,Fast-Moving,,,
+2,17,ITM-000462,Bisacodyl 5mg EC Tablet,Non-Buffer,500,Fast-Moving,,,
 1,36,ITM-000463,Bismuth Subcitrate Colloidal (Trioxide 120mg) Tablet,Non-Buffer,170,Slow-Moving,,,
 3,3,ITM-000484,Brexpiprazole [REXULTI] 0.5mg Tablet,Non-Buffer,112,Slow-Moving,,,
 1,17,ITM-000485,Brexpiprazole [REXULTI] 1mg Tablet,Non-Buffer,84,Slow-Moving,,,
