@@ -169,7 +169,7 @@ Shelf,Bin,Item Code,Medication,Type,P95_DAILY_DEMAND,VELOCITY_CATEGORY,Max_Capac
 6,31/32,ITM-002539,Mycophenolate Mofetil [CELLCEPT] 500mg Tablet,Buffer,1500,Fast-Moving,,,,,
 6,24,ITM-002636,Norethisterone 5mg Tablet,Non-Buffer,100,Slow-Moving,,,,,
 4,27,ITM-002642,Nortriptyline 10mg Capsule/Tablet,Non-Buffer,860,Medium-Moving,,,,,
-5,1,ITM-002657,Ofloxacin [TARIVID] 0.3% Ear Drop 15mL,Non-Buffer,5,Medium-Moving,,,,,
+5,1,ITM-002657,Ofloxacin [TARIVID] 0.3% Ear Drop 5mL,Non-Buffer,5,Medium-Moving,,,,,
 4,37,ITM-002662,Olanzapine Dispersible 10mg Tablet,Non-Buffer,580,Medium-Moving,,,,,
 4,28,ITM-002665,Olanzapine 5mg Tablet,Buffer,1090,Fast-Moving,,,,,
 7,7,ITM-002694,Ondansetron 8mg Tablet,Non-Buffer,190,Medium-Moving,,,,,
